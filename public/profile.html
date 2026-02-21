@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="bg">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Моят профил — управление на акаунта и статистики">
+    <title>Моят Профил — AI Резюмиране</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="profile.css?v=10">
+
+    <!-- PWA Support -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#fdfbf7">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+
+    <!-- Register Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('SW Registered!', reg.scope))
+                    .catch(err => console.log('SW Failed:', err));
+            });
+        }
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                        <path d="M11 8v6" />
+                        <path d="M8 11h6" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="mainTitle">Моят Профил</h1>
+                    <p class="tagline">Управление на акаунта</p>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <a href="/" class="btn-auth-outline back-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                    Начало
+                </a>
+                <div class="header-badge">
+                    <span class="badge-dot"></span>
+                    Профил
+                </div>
+                <button id="themeToggle" class="theme-toggle" aria-label="Превключване на тъмен режим">
+                    <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Profile Layout -->
+        <main class="profile-layout">
+            <!-- Left Column: Profile Card -->
+            <div class="profile-left">
+                <div class="profile-card glass-card">
+                    <!-- Avatar Section -->
+                    <div class="avatar-section">
+                        <div class="avatar-container" id="avatarContainer">
+                            <div class="avatar-ring">
+                                <img id="avatarImage" src="" alt="Профилна снимка" class="avatar-img">
+                                <div class="avatar-default" id="avatarDefault">
+                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                    </svg>
+                                </div>
+                            </div>
+                            <button class="avatar-edit-btn" id="avatarEditBtn" title="Смени снимката">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                                    <circle cx="12" cy="13" r="4" />
+                                </svg>
+                            </button>
+                            <input type="file" id="avatarInput" accept="image/jpeg,image/png,image/gif,image/webp"
+                                hidden>
+                        </div>
+                        <h2 id="profileUsername" class="profile-username">—</h2>
+                        <p id="profileJoinDate" class="profile-join-date">—</p>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="quick-stats">
+                        <div class="quick-stat-item">
+                            <div class="quick-stat-value" id="statArticles">0</div>
+                            <div class="quick-stat-label">Статии</div>
+                        </div>
+                        <div class="quick-stat-item">
+                            <div class="quick-stat-value" id="statKeywords">0</div>
+                            <div class="quick-stat-label">Ключови думи</div>
+                        </div>
+                        <div class="quick-stat-item">
+                            <div class="quick-stat-value" id="statImages">0</div>
+                            <div class="quick-stat-label">Снимки</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Password Change Card -->
+                <div class="password-card glass-card">
+                    <h3 class="section-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                        Смяна на парола
+                    </h3>
+                    <form id="passwordForm">
+                        <div class="form-group">
+                            <label for="currentPassword">Текуща парола</label>
+                            <div class="password-input-wrapper">
+                                <input type="password" id="currentPassword" required autocomplete="current-password">
+                                <button type="button" class="password-toggle" data-target="currentPassword">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="newPassword">Нова парола</label>
+                            <div class="password-input-wrapper">
+                                <input type="password" id="newPassword" required minlength="4"
+                                    autocomplete="new-password">
+                                <button type="button" class="password-toggle" data-target="newPassword">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmNewPassword">Потвърди нова парола</label>
+                            <div class="password-input-wrapper">
+                                <input type="password" id="confirmNewPassword" required minlength="4"
+                                    autocomplete="new-password">
+                                <button type="button" class="password-toggle" data-target="confirmNewPassword">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-auth-solid w-full" id="changePasswordBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            Смени паролата
+                        </button>
+                    </form>
+                    <div id="passwordMessage" class="form-message" hidden></div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="danger-zone-card glass-card">
+                    <h3 class="section-title text-danger" style="border-color: #dc2626;">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path
+                                d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                            <line x1="12" y1="9" x2="12" y2="13" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                        Опасна зона
+                    </h3>
+                    <p class="danger-desc">
+                        Внимание: Това действие е необратимо. Ако изтриете акаунта си, цялата ви история и настройки ще
+                        бъдат загубени завинаги.
+                    </p>
+                    <button id="deleteAccountBtn" class="btn-danger-outline">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                            </path>
+                        </svg>
+                        Изтрий акаунта
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Statistics -->
+            <div class="profile-right">
+                <!-- Activity Chart -->
+                <div class="stats-card glass-card">
+                    <h3 class="section-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                        </svg>
+                        Активност (последните 7 дни)
+                    </h3>
+                    <div class="activity-chart" id="activityChart">
+                        <div class="chart-loading">Зареждане...</div>
+                    </div>
+                </div>
+
+                <!-- Top Domains -->
+                <div class="domains-card glass-card">
+                    <h3 class="section-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="2" y1="12" x2="22" y2="12" />
+                            <path
+                                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                        </svg>
+                        Топ източници
+                    </h3>
+                    <div id="topDomains" class="top-domains-list">
+                        <div class="chart-loading">Зареждане...</div>
+                    </div>
+                </div>
+
+                <!-- Last Activity -->
+                <div class="last-activity-card glass-card">
+                    <h3 class="section-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        Обща информация
+                    </h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <span class="info-label">Последна статия</span>
+                            <span class="info-value" id="lastArticleDate">—</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Член от</span>
+                            <span class="info-value" id="memberSince">—</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Среден брой ключови думи</span>
+                            <span class="info-value" id="avgKeywords">—</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">Среден брой снимки</span>
+                            <span class="info-value" id="avgImages">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="profile.js"></script>
+</body>
+
+</html>

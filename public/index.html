@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="bg">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Извличане и резюмиране на новинарски статии с изкуствен интелект чрез Groq LLM">
+    <title>AI Резюмиране на статии</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=9">
+
+    <!-- PWA Support -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#fdfbf7">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+
+    <!-- Register Service Worker -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(reg => console.log('SW Registered!', reg.scope))
+                    .catch(err => console.log('SW Failed:', err));
+            });
+        }
+    </script>
+</head>
+
+<body>
+    <!-- Ambient background blobs for visual depth -->
+    <div class="ambient-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                        <path d="M11 8v6" />
+                        <path d="M8 11h6" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="mainTitle">AI Резюмиране на статии</h1>
+                    <p class="tagline">Резюмиране на статии с ИИ</p>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div id="authContainer" class="auth-container">
+                    <div id="guestSection">
+                        <button id="loginBtn" class="btn-auth-outline">Вход</button>
+                        <button id="registerBtn" class="btn-auth-solid">Регистрация</button>
+                    </div>
+                    <div id="userSection" hidden>
+                        <a href="/profile.html" class="btn-auth-outline profile-link-btn" id="profileLinkBtn">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            Профил
+                        </a>
+                        <button id="logoutBtn" class="btn-auth-outline">Изход</button>
+                    </div>
+                </div>
+                <div class="header-badge">
+                    <span class="badge-dot"></span>
+                    Groq LLaMA 3.3 70B
+                </div>
+                <button id="themeToggle" class="theme-toggle" aria-label="Toggle Dark Mode">
+                    <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Layout -->
+        <main class="app-layout">
+            <div class="content-column">
+                <section class="input-section">
+                    <div class="input-card glass-card" style="position: relative;">
+                        <!-- Lock overlay for unauthenticated users -->
+                        <div id="lockOverlay" class="lock-overlay">
+                            <div class="lock-content">
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                                <p>Моля, <a href="#" onclick="openAuthModal('login'); return false;">влезте</a> или <a
+                                        href="#" onclick="openAuthModal('register'); return false;">се
+                                        регистрирайте</a>,
+                                    за да използвате сайта.</p>
+                            </div>
+                        </div>
+                        <h2>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                            </svg>
+                            Поставете URL на статия
+                        </h2>
+                        <p class="input-description">Въведете URL на новинарска статия и нашият ИИ ще извлече основното
+                            съдържание и ще генерира кратко резюме за секунди.</p>
+                        <form id="scrapeForm">
+                            <div class="input-controls">
+                                <div class="input-group">
+                                    <input type="url" id="urlInput" placeholder="https://example.com/статия..." required
+                                        autocomplete="off">
+                                    <select id="styleSelector" class="style-select" title="Стил на резюмето">
+                                        <option value="standard">Стандартно</option>
+                                        <option value="simple">Опростено (ELI5)</option>
+                                        <option value="detailed">Детайлно</option>
+                                    </select>
+                                    <button type="submit" id="submitBtn">
+                                        <span class="btn-text">Анализирай</span>
+                                        <span class="btn-loader" hidden>
+                                            <svg class="spinner" viewBox="0 0 24 24">
+                                                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor"
+                                                    stroke-width="3" stroke-dasharray="30 70" stroke-linecap="round" />
+                                            </svg>
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Status bar -->
+                        <div id="statusBar" class="status-bar" hidden>
+                            <div class="status-steps">
+                                <div class="status-step" id="step-scrape">
+                                    <div class="step-icon">1</div>
+                                    <span>Извличане</span>
+                                </div>
+                                <div class="status-connector"></div>
+                                <div class="status-step" id="step-ai">
+                                    <div class="step-icon">2</div>
+                                    <span>ИИ Резюме</span>
+                                </div>
+                                <div class="status-connector"></div>
+                                <div class="status-step" id="step-done">
+                                    <div class="step-icon">3</div>
+                                    <span>Готово</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Result Section -->
+                <section id="resultSection" class="result-section" hidden>
+                    <div class="result-card glass-card">
+                        <div class="result-header">
+                            <div class="result-meta-top">
+                                <span id="sentimentBadge" class="sentiment-badge" hidden></span>
+                                <a id="resultLink" href="#" target="_blank" class="result-link-badge">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                        <polyline points="15 3 21 3 21 9" />
+                                        <line x1="10" y1="14" x2="21" y2="3" />
+                                    </svg>
+                                    Източник
+                                </a>
+                            </div>
+                            <h2 id="resultTitle" class="result-title"></h2>
+                        </div>
+
+                        <div class="summary-block">
+                            <div class="summary-label">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon
+                                        points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                </svg>
+                                ИИ Резюме
+                            </div>
+                            <p id="resultSummary" class="summary-text"></p>
+                        </div>
+
+                        <!-- Keywords -->
+                        <div id="keywordsSection" class="keywords-section" hidden>
+                            <div class="keywords-label">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path
+                                        d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                                    <line x1="7" y1="7" x2="7.01" y2="7" />
+                                </svg>
+                                Ключови думи
+                            </div>
+                            <div id="keywordsList" class="keywords-list"></div>
+                        </div>
+
+                        <!-- Related Articles Section -->
+                        <div id="relatedSection" class="related-section" hidden>
+                            <h3 class="section-label">Свързани статии</h3>
+                            <div id="relatedList" class="related-list"></div>
+                        </div>
+                        <!-- Result Actions -->
+                        <div class="result-actions"
+                            style="margin-top: 24px; display: flex; gap: 12px; justify-content: flex-end;">
+                            <button id="downloadBtn" class="action-btn secondary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                    <polyline points="7 10 12 15 17 10"></polyline>
+                                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                                </svg>
+                                MD
+                            </button>
+                            <button id="printBtn" class="action-btn secondary">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                    <path
+                                        d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2">
+                                    </path>
+                                    <rect x="6" y="14" width="12" height="8"></rect>
+                                </svg>
+                                PDF
+                            </button>
+                        </div>
+                        <!-- Image Gallery -->
+                        <div id="imageGallery" class="image-gallery" hidden>
+                            <div class="gallery-label">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                                    <circle cx="8.5" cy="8.5" r="1.5" />
+                                    <polyline points="21 15 16 10 5 21" />
+                                </svg>
+                                Снимки от статията
+                            </div>
+                            <div id="imageGrid" class="image-grid"></div>
+                        </div>
+
+                        <!-- Quality Metrics Dashboard -->
+                        <div id="metricsDashboard" class="metrics-dashboard" hidden>
+                            <div class="metrics-label">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+                                    <path d="M22 12A10 10 0 0 0 12 2v10z" />
+                                </svg>
+                                Метрики за оценка
+                            </div>
+
+                            <div class="metrics-overall">
+                                <div class="metric-gauge-ring" id="overallGauge">
+                                    <svg viewBox="0 0 120 120">
+                                        <circle class="gauge-bg" cx="60" cy="60" r="52" />
+                                        <circle class="gauge-fill" cx="60" cy="60" r="52" id="overallGaugeFill" />
+                                    </svg>
+                                    <div class="gauge-value">
+                                        <span id="overallScore">0</span>
+                                        <small>%</small>
+                                    </div>
+                                    <div class="gauge-caption">Accuracy</div>
+                                </div>
+                            </div>
+
+                            <div class="metrics-grid">
+                                <div class="metric-item" id="metric-compression">
+                                    <div class="metric-bar-header">
+                                        <span class="metric-name">Compression</span>
+                                        <span class="metric-value" id="metricCompression">0%</span>
+                                    </div>
+                                    <div class="metric-bar-track">
+                                        <div class="metric-bar-fill" id="metricCompressionBar"></div>
+                                    </div>
+                                </div>
+                                <div class="metric-item" id="metric-coverage">
+                                    <div class="metric-bar-header">
+                                        <span class="metric-name">Coverage</span>
+                                        <span class="metric-value" id="metricCoverage">0%</span>
+                                    </div>
+                                    <div class="metric-bar-track">
+                                        <div class="metric-bar-fill" id="metricCoverageBar"></div>
+                                    </div>
+                                </div>
+                                <div class="metric-item" id="metric-density">
+                                    <div class="metric-bar-header">
+                                        <span class="metric-name">Density</span>
+                                        <span class="metric-value" id="metricDensity">0%</span>
+                                    </div>
+                                    <div class="metric-bar-track">
+                                        <div class="metric-bar-fill" id="metricDensityBar"></div>
+                                    </div>
+                                </div>
+                                <div class="metric-item" id="metric-readability">
+                                    <div class="metric-bar-header">
+                                        <span class="metric-name">Readability</span>
+                                        <span class="metric-value" id="metricReadability">0%</span>
+                                    </div>
+                                    <div class="metric-bar-track">
+                                        <div class="metric-bar-fill" id="metricReadabilityBar"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="metrics-meta" id="metricsMeta"></div>
+                        </div>
+
+                        <details class="content-details">
+                            <summary>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                    <polyline points="14 2 14 8 20 8" />
+                                    <line x1="16" y1="13" x2="8" y2="13" />
+                                    <line x1="16" y1="17" x2="8" y2="17" />
+                                    <polyline points="10 9 9 9 8 9" />
+                                </svg>
+                                Пълно извлечено съдържание
+                            </summary>
+                            <div id="resultContent" class="full-content"></div>
+                        </details>
+
+                        <div class="result-meta">
+                            <span id="resultTime"></span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Error Section -->
+                <section id="errorSection" class="error-section" hidden>
+                    <div class="error-card glass-card">
+                        <div class="error-icon">⚠️</div>
+                        <h3>Нещо се обърка</h3>
+                        <p id="errorMessage"></p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar-column">
+                <section class="history-section">
+                    <div class="history-header">
+                        <h2>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <polyline points="12 6 12 12 16 14" />
+                            </svg>
+                            История
+                        </h2>
+                    </div>
+                    <div id="historyList" class="history-list">
+                        <div class="history-empty">
+                            <p>Все още няма анализирани статии.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rss-section">
+                    <div class="history-header">
+                        <h2>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 11a9 9 0 0 1 9 9" />
+                                <path d="M4 4a16 16 0 0 1 16 16" />
+                                <circle cx="5" cy="19" r="1" />
+                            </svg>
+                            Последни новини
+                        </h2>
+                    </div>
+                    <div id="rssFeedList" class="rss-list">
+                        <div class="history-empty">
+                            <p>Зареждане на новини...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="links-section">
+                    <div class="history-header">
+                        <h2>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                            </svg>
+                            Препоръчани
+                        </h2>
+                    </div>
+                    <div class="links-list">
+                        <div class="links-category">Международни</div>
+                        <a href="https://edition.cnn.com" target="_blank" class="link-item">CNN</a>
+                        <a href="https://www.bbc.com/news" target="_blank" class="link-item">BBC News</a>
+                        <a href="https://www.reuters.com" target="_blank" class="link-item">Reuters</a>
+                        <a href="https://www.aljazeera.com" target="_blank" class="link-item">Al Jazeera</a>
+
+                        <div class="links-category">Български</div>
+                        <a href="https://bntnews.bg" target="_blank" class="link-item">BNT News</a>
+                        <a href="https://www.dnevnik.bg" target="_blank" class="link-item">Dnevnik</a>
+                        <a href="https://www.capital.bg" target="_blank" class="link-item">Capital</a>
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Auth Modals -->
+    <div id="authModal" class="modal" hidden>
+        <div class="modal-content glass-card">
+            <button class="modal-close">&times;</button>
+            <div id="loginFormContainer">
+                <h2>Вход</h2>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginUsername">Потребителско име</label>
+                        <input type="text" id="loginUsername" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Парола</label>
+                        <input type="password" id="loginPassword" required>
+                    </div>
+                    <button type="submit" class="btn-auth-solid w-full">Влез</button>
+                </form>
+                <p class="modal-switch">Нямате акаунт? <a href="#" id="toRegister">Регистрирайте се</a></p>
+            </div>
+            <div id="registerFormContainer" hidden>
+                <h2>Регистрация</h2>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label for="regUsername">Потребителско име</label>
+                        <input type="text" id="regUsername" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword">Парола</label>
+                        <input type="password" id="regPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regConfirm">Потвърди парола</label>
+                        <input type="password" id="regConfirm" required>
+                    </div>
+                    <button type="submit" class="btn-auth-solid w-full">Регистрирай се</button>
+                </form>
+                <p class="modal-switch">Вече имате акаунт? <a href="#" id="toLogin">Влезте</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
